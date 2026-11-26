@@ -162,26 +162,6 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
-          echo "# 👀 Test" >> $GITHUB_STEP_SUMMARY
-          echo "foo bar" >> $GITHUB_STEP_SUMMARY
-          echo "## 👀 Test" >> $GITHUB_STEP_SUMMARY
-          echo "foo bar" >> $GITHUB_STEP_SUMMARY
-          echo "### 👀 Test" >> $GITHUB_STEP_SUMMARY
-          echo "foo bar" >> $GITHUB_STEP_SUMMARY
-          echo "#### 👀 Test" >> $GITHUB_STEP_SUMMARY
-          echo "foo bar" >> $GITHUB_STEP_SUMMARY
-          echo "##### 👀 Test" >> $GITHUB_STEP_SUMMARY
-          echo "foo bar" >> $GITHUB_STEP_SUMMARY
-          #
-          echo "##### Java version" >> $GITHUB_STEP_SUMMARY
-          JAVA_VER=$(java -version 2>&1)
-          JAVAC_VER=$(javac -version 2>&1)
-          echo "java -version:" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          echo "${JAVA_VER}" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          echo "javac -version: \`${JAVAC_VER}\`" >> $GITHUB_STEP_SUMMARY
-          #
           echo "############### Get OS and Hardware info step ###############"
           echo "=== ОС и ядро ==="
           cat /etc/os-release
@@ -469,6 +449,7 @@ jobs:
           SENTRY_SIZE_ANALYSIS_ENABLED: ${{ inputs.sentry_size_analysis_enabled && 'true' || 'false' }}
           GRADLE_OPTS: ${{ env.GRADLE_OPTS }}
           R8_DUMP_KEEP_RADIUS: 'true'
+          UNITY_JAVA_SUMMARY: /github/workspace/java-summary.md
         with:
           containerRegistryImageVersion: '4'
           targetPlatform: Android
@@ -485,6 +466,19 @@ jobs:
           androidKeyaliasName: my-key-alias
           androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
           androidTargetSdkVersion: AndroidApiLevel36
+
+      - name: 📋 Append Java summary
+        timeout-minutes: 1
+        if: always()
+        run: |
+          echo "# 👀 java version"                                                          >> $GITHUB_STEP_SUMMARY
+          echo                                                                              >> $GITHUB_STEP_SUMMARY
+          if [ -f "${{ github.workspace }}/java-summary.md" ]; then
+            cat "${{ github.workspace }}/java-summary.md" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ java-summary.md not found — JavaVersionCheck did not write a summary." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo                                                                              >> $GITHUB_STEP_SUMMARY
 
       - name: Check '~/.gradle/caches'
         timeout-minutes: 1
@@ -951,7 +945,7 @@ jobs:
         run: |
           source .github/scripts/helpers.sh
           #
-          echo "##### 👀 Build Step Info"                                         >> $GITHUB_STEP_SUMMARY
+          echo "# 👀 Build Step Info"                                             >> $GITHUB_STEP_SUMMARY
           echo                                                                    >> $GITHUB_STEP_SUMMARY
           echo "| 🏷️ Project Version (buildVersion) | 🤖 Android Version Code |" >> $GITHUB_STEP_SUMMARY
           echo "| :--- | :--- |"                                                  >> $GITHUB_STEP_SUMMARY
