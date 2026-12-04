@@ -422,7 +422,7 @@ jobs:
         if: matrix.exportMode == 'aab'
         run: |
           curl -sL https://sentry.io/get-cli/ | bash
-          echo "sentry-cli version: $(sentry-cli --version)"
+          echo "sentry version: $(sentry --version)"
 
       - name: Before build timestamp
         timeout-minutes: 1
@@ -726,8 +726,8 @@ jobs:
             find build -name "*.aab"
             echo "Using: $AAB_FILE"
             #
-            echo ""; echo "----- Creating Sentry release ($RELEASE_NAME) executed... -----"
             RELEASE_NAME="$APP_NAME@$VERSION ($ANDROID_VERSION_CODE)"
+            echo ""; echo "----- Creating Sentry release ($RELEASE_NAME) executed... -----"
             time sentry-cli releases new "$RELEASE_NAME" \
               --org "$SENTRY_ORG" \
               --project "$SENTRY_PROJECT" \
