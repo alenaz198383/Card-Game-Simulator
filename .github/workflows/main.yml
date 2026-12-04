@@ -417,12 +417,12 @@ jobs:
           #
           apply_project_settings
 
-      - name: 📈 Install sentry-cli
+      - name: 📈 Install sentry cli
         timeout-minutes: 1
         if: matrix.exportMode == 'aab'
         run: |
           curl -sL https://sentry.io/get-cli/ | bash
-          echo "sentry version: $(sentry --version)"
+          echo "sentry cli version: $(sentry --version)"
 
       - name: Before build timestamp
         timeout-minutes: 1
@@ -728,7 +728,7 @@ jobs:
             #
             RELEASE_NAME="$APP_NAME@$VERSION ($ANDROID_VERSION_CODE)"
             echo ""; echo "----- Creating Sentry release ($RELEASE_NAME) executed... -----"
-            time sentry-cli releases new "$RELEASE_NAME" \
+            time sentry releases new "$RELEASE_NAME" \
               --org "$SENTRY_ORG" \
               --project "$SENTRY_PROJECT" \
               --finalize \
@@ -760,7 +760,7 @@ jobs:
             #
             echo ""; echo "----- Uploading AAB to Sentry executed... -----"
             # https://docs.sentry.io/platforms/android/size-analysis/#uploading-with-the-sentry-cli
-            time sentry-cli build upload "$AAB_FILE" \
+            time sentry build upload "$AAB_FILE" \
               --org "$SENTRY_ORG" \
               --project "$SENTRY_PROJECT" \
               --build-configuration Release \
