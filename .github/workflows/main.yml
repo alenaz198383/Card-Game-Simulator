@@ -726,9 +726,9 @@ jobs:
             find build -name "*.aab"
             echo "Using: $AAB_FILE"
             #
-            RELEASE_NAME="$APP_NAME@$VERSION_$ANDROID_VERSION_CODE"
+            RELEASE_NAME="${APP_NAME}@${VERSION}_(${ANDROID_VERSION_CODE})"
             echo ""; echo "----- Creating Sentry release ($RELEASE_NAME) executed... -----"
-            time sentry releases new "$RELEASE_NAME" \
+            time sentry release new "$RELEASE_NAME" \
               --org "$SENTRY_ORG" \
               --project "$SENTRY_PROJECT" \
               --finalize $SENTRY_LOG_LEVEL_ARG
