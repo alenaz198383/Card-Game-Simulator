@@ -98,7 +98,7 @@ jobs:
           if [ -z "$missing_secrets" ]; then
             echo "✅ All required 'UNITY_' secrets are present"
           else
-            echo "❌ Missing 'UNITY_' secrets:$missing_secrets"
+            echo "❌ Missing 'UNITY_' secrets:$missing_secrets. Stop CI."
             exit 1
           fi
 
@@ -117,7 +117,7 @@ jobs:
           if [ -z "$missing_secrets" ]; then
             echo "✅ All required 'ANDROID_' secrets are present"
           else
-            echo "❌ Missing 'ANDROID_' secrets:$missing_secrets"
+            echo "❌ Missing 'ANDROID_' secrets:$missing_secrets. Stop CI."
             exit 1
           fi
 
@@ -132,7 +132,7 @@ jobs:
           if [ -z "$missing_types" ]; then
             echo "✅ All required input types are present"
           else
-            echo "❌ Missing input types:$missing_types"
+            echo "❌ Missing input types:$missing_types. Stop CI."
             exit 1
           fi
 
@@ -239,7 +239,7 @@ jobs:
             echo "Cache found, extracting..."
             unzip -q cache.zip -d ./Card-Game-Simulator_new/ && rm cache.zip
           else
-            echo "Cache not found. Nothing to download - stop the job."
+            echo "❌ Cache not found. Nothing to download - stop the job. Stop CI."
             exit 1
           fi
           rm -rf Card-Game-Simulator/
@@ -690,7 +690,7 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
           if [ ! -d "build/Android" ]; then
-            echo "'build/Android' folder not found, skipping '$EXPORT_MODE' save."
+            echo "❌ 'build/Android' folder not found, skipping '$EXPORT_MODE' save. Stop CI."
             exit 1
           fi
           #
@@ -734,7 +734,7 @@ jobs:
               --finalize $SENTRY_LOG_LEVEL_ARG
             echo "----- Creating Sentry release ($RELEASE_NAME) completed -----"; echo ""
           else
-            echo "AAB file not found."
+            echo "❌ AAB file not found. Stop CI."
             exit 1
           fi
 
@@ -769,12 +769,57 @@ jobs:
               --force-git-metadata $SENTRY_LOG_LEVEL_ARG
             echo "----- Uploading AAB to Sentry completed -----"; echo ""
           else
-            echo "AAB file not found."
+            echo "❌ AAB file not found. Stop CI."
             exit 1
           fi
 
+      - name: 📈 Upload ProGuard mappings
+        #continue-on-error: true
+        timeout-minutes: 5
+        id: Upload_ProGuard_mappings_to_Sentry
+        if: steps.buildStep.outcome == 'success' && matrix.exportMode == 'aab' && steps.create_sentry_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.sentry_size_analysis_enabled
+        env:
+          GH_WORKSPACE: ${{ github.workspace }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
+        run: |
+          source .github/scripts/helpers.sh
+          #
+          upload_proguard_mapping "$GH_WORKSPACE" "*mapping.txt*"
+          upload_proguard_mapping "$GH_WORKSPACE" "*proguard.txt*"
+
+      - name: 📈 Upload native debug symbols (fallback)
+        timeout-minutes: 5
+        id: Upload_native_debug_symbols_fallback
+        if: steps.buildStep.outcome == 'success' && matrix.exportMode == 'aab' && steps.create_sentry_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.sentry_size_analysis_enabled
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
+        run: |
+          source .github/scripts/helpers.sh
+          #
+          upload_native_debug_symbols
+
+      - name: 🔍 Verify uploaded debug symbols
+        timeout-minutes: 5
+        id: Verify_uploaded_debug_symbols
+        if: steps.buildStep.outcome == 'success' && matrix.exportMode == 'aab' && steps.create_sentry_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.sentry_size_analysis_enabled
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
+        run: |
+          source .github/scripts/helpers.sh
+          #
+          verify_uploaded_debug_symbols
+
       #- name: Save Library cache to R2
-      # timeout-minutes: 10
+      #  timeout-minutes: 10
       #  id: save_library_cache
       #  if: steps.buildStep.outcome == 'success'
       #  env:
@@ -793,7 +838,7 @@ jobs:
       #      ) }}
       #  run: |
       #    if [ ! -d "Library" ]; then
-      #      echo "Library folder not found, skipping cache save."
+      #      echo "❌ Library folder not found, skipping cache save. Stop CI."
       #      exit 1
       #    fi
       #    echo "Saving cache: $CACHE_KEY"
@@ -877,7 +922,7 @@ jobs:
         run: |
           REPORTS_DIR="$TMP_R8_ANALYSIS_PATH"
           if [ ! -d "$REPORTS_DIR" ]; then
-            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -886,7 +931,7 @@ jobs:
           #
           nonZeroFiles=$(find $REPORTS_DIR -type f -size +0 | wc -l)
           if [ "$nonZeroFiles" -le 0 ]; then
-            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -908,7 +953,7 @@ jobs:
         run: |
           REPORTS_DIR="$GH_WS_R8PATH/"
           if [ ! -d "$REPORTS_DIR" ]; then
-            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -917,7 +962,7 @@ jobs:
           #
           nonZeroFiles=$(find $REPORTS_DIR -type f -size +0 | wc -l)
           if [ "$nonZeroFiles" -le 0 ]; then
-            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -962,6 +1007,9 @@ jobs:
           get_step_summary '${{ toJson(steps.upload_build_to_r2) }}'                                        "🗜️ Upload Build to R2"
           get_step_summary '${{ toJson(steps.create_sentry_release) }}'                                     "📈 Create Sentry release"
           get_step_summary '${{ toJson(steps.upload_aab_to_sentry_for_size_tracking) }}'                    "📈 Upload AAB to Sentry for Size Tracking"
+          get_step_summary '${{ toJson(steps.Upload_ProGuard_mappings_to_Sentry) }}'                        "📈 Upload ProGuard mappings"
+          get_step_summary '${{ toJson(steps.Verify_uploaded_debug_symbols) }}'                             "🔍 Verify uploaded debug symbols"
+          get_step_summary '${{ toJson(steps.Upload_native_debug_symbols_fallback) }}'                      "📈 Upload native debug symbols (fallback)"
           get_step_summary '${{ toJson(steps.save_library_cache) }}'                                        "Save Library cache to R2"
           get_step_summary '${{ toJson(steps.upload_gradle_report_main_stage) }}'                           "🗜️ Upload Gradle Report (main stage)"
           get_step_summary '${{ toJson(steps.upload_gradle_problems_report_main_stage) }}'                  "🗜️ Upload Gradle Problems Report (main stage)"
@@ -1005,14 +1053,13 @@ jobs:
           check_file   "$GRADLE_BIN_PATH"
           #
           if [ ! -f "$GRADLE_BIN_PATH" ]; then
-            echo "Нет файла '$GRADLE_BIN_PATH' - фейлим построение отчёта."
+            echo "Нет файла '$GRADLE_BIN_PATH' - фейлим построение отчёта. Exit this step."
             exit 1
           fi
           #
           rm $PATH_TO_SAVE_ZIP
 
       - name: Patch Gradle project for R8 Configuration Analyzer
-        continue-on-error: true
         id: patch_gradle_project_for_R8
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1052,9 +1099,7 @@ jobs:
             MISSING_STRINGS="1"
           fi
           if [ -n "$MISSING_STRINGS" ]; then
-            echo "🚫 Обязательные строки не найдены — отменяем весь CI-запуск"
-            gh run cancel "$GITHUB_RUN_ID"
-            sleep 30
+            echo "❌ Обязательные строки не найдены. Stop CI."
             exit 1
           fi
           #
@@ -1098,12 +1143,12 @@ jobs:
           #
           check_folder $ANDROID_SDK_ROOT/ndk/
           # Находим доступный NDK на раннере
-          echo "=== $ANDROID_SDK_ROOT/ndk/* 2>/dev/null ==="
-          ls -d     $ANDROID_SDK_ROOT/ndk/* 2>/dev/null
-          echo "=== $ANDROID_SDK_ROOT/ndk/* 2>/dev/null | sort -V ==="
-          ls -d     $ANDROID_SDK_ROOT/ndk/* 2>/dev/null | sort -V
+          echo "=== $ANDROID_SDK_ROOT/ndk/* ==="
+          ls -d     $ANDROID_SDK_ROOT/ndk/*
+          echo "=== $ANDROID_SDK_ROOT/ndk/* | sort -V ==="
+          ls -d     $ANDROID_SDK_ROOT/ndk/* | sort -V
           echo "====================================================="
-          NDK_PATH=$(ls -d $ANDROID_SDK_ROOT/ndk/* 2>/dev/null | sort -V | tail -1)
+          NDK_PATH=$(ls -d $ANDROID_SDK_ROOT/ndk/* | sort -V | tail -1)
           echo "Found NDK: $NDK_PATH"
           #
           # Патчим ndkPath во ВСЕХ build.gradle
@@ -1210,7 +1255,7 @@ jobs:
         run: |
           REPORTS_DIR="$GRADLE_REPORTS_FOLDER_1"
           if [ ! -d "$REPORTS_DIR" ]; then
-            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -1219,7 +1264,7 @@ jobs:
           #
           nonZeroFiles=$(find $REPORTS_DIR -type f -size +0 | wc -l)
           if [ "$nonZeroFiles" -le 0 ]; then
-            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -1241,7 +1286,7 @@ jobs:
         run: |
           REPORTS_DIR="$GH_WS_R8PATH/"
           if [ ! -d "$REPORTS_DIR" ]; then
-            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -1250,7 +1295,7 @@ jobs:
           #
           nonZeroFiles=$(find $REPORTS_DIR -type f -size +0 | wc -l)
           if [ "$nonZeroFiles" -le 0 ]; then
-            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -1281,7 +1326,7 @@ jobs:
         run: |
           REPORTS_DIR="$TMP_R8_ANALYSIS_PATH"
           if [ ! -d "$REPORTS_DIR" ]; then
-            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -1290,7 +1335,7 @@ jobs:
           #
           nonZeroFiles=$(find $REPORTS_DIR -type f -size +0 | wc -l)
           if [ "$nonZeroFiles" -le 0 ]; then
-            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2."
+            echo "'$REPORTS_DIR' folder is empty, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
@@ -1314,14 +1359,14 @@ jobs:
           DIR="$GH_WORKSPACE"
           #
           if [ ! -d "$DIR" ]; then
-            echo "'$DIR' folder not found, skipping uploading it to R2."
+            echo "'$DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
           source .github/scripts/helpers.sh
           #
           echo "=== 'r8.json' files in '$DIR' ==="
-          find $DIR -type f \( -iname "*r8.json*" \) 2>/dev/null
+          find $DIR -type f \( -iname "*r8.json*" \)
           echo "================================="
           #
           archive_name="r8.json_in_gh_ws.zip"
@@ -1345,14 +1390,14 @@ jobs:
           DIR="$GH_WORKSPACE"
           #
           if [ ! -d "$DIR" ]; then
-            echo "'$DIR' folder not found, skipping uploading it to R2."
+            echo "'$DIR' folder not found, skipping uploading it to R2. Exit this step."
             exit 1
           fi
           #
           source .github/scripts/helpers.sh
           #
           echo "=== '*proguard.txt*' files in '$DIR' ==="
-          find $DIR -type f \( -iname "*proguard.txt*" \) 2>/dev/null
+          find $DIR -type f \( -iname "*proguard.txt*" \)
           # .gradle/caches/9.5.1/transforms/fab4be94b19d7651db176131e5944978/transformed/jetified-ads-mobile-sdk-1.4.0/proguard.txt
           echo "================================="
           #
