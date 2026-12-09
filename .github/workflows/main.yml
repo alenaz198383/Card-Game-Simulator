@@ -420,8 +420,13 @@ jobs:
       - name: 📈 Install sentry cli
         timeout-minutes: 1
         if: matrix.exportMode == 'aab'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
           curl -sL https://sentry.io/get-cli/ | bash
+          echo ""; echo "---"; echo ""
           echo "sentry cli version: $(sentry --version)"
 
       - name: Before build timestamp
