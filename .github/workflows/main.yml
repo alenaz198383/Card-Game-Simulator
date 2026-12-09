@@ -677,7 +677,7 @@ jobs:
       #    retention-days: 1
 
       - name: 🗜️ Upload Build to R2
-        timeout-minutes: 2
+        timeout-minutes: 5
         id: upload_build_to_r2
         #continue-on-error: true
         if: steps.buildStep.outcome != 'skipped'
@@ -1021,7 +1021,7 @@ jobs:
       - name: Setup latest Gradle
         continue-on-error: true
         id: setup_latest_Gradle
-        if: always() && steps.buildStep.outcome != 'skipped'
+        if: always() && steps.buildStep.outcome == 'success'
         env:
           LATEST_GRADLE_URL: 'https://services.gradle.org/distributions/gradle-${{ env.LATEST_GRADLE }}-bin.zip'
           PATH_TO_SAVE_ZIP: '${{ env.GRADLE_FOLDER_PATH }}.zip'
