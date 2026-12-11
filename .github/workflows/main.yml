@@ -91,6 +91,11 @@ jobs:
           UNITY_EMAIL_PERSONAL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD_PERSONAL: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
         run: |
+          # -e - Exit on error. Завершает выполнение скрипта, если команда возвращает ненулевой код выхода.
+          # -u - Treat unset variables as errors. Считает обращение к необъявленной переменной ошибкой.
+          # -o pipefail — Fail pipelines on errors. По умолчанию Bash возвращает код выхода последней команды в конвейере `|`. То есть не позволяет скрыть ошибку внутри `|`.
+          set -euo pipefail
+          #
           missing_secrets=""
           [ -z "$UNITY_SERIAL_PERSONAL" ] && missing_secrets="$missing_secrets UNITY_SERIAL_PERSONAL"
           [ -z "$UNITY_EMAIL_PERSONAL" ] && missing_secrets="$missing_secrets UNITY_EMAIL_PERSONAL"
@@ -110,6 +115,8 @@ jobs:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
         run: |
+          set -euo pipefail
+          #
           missing_secrets=""
           [ -z "$ANDROID_KEYSTORE_BASE64" ] && missing_secrets="$missing_secrets ANDROID_KEYSTORE_BASE64"
           [ -z "$ANDROID_KEYSTORE_PASS" ] && missing_secrets="$missing_secrets ANDROID_KEYSTORE_PASS"
@@ -126,6 +133,8 @@ jobs:
         env:
           STORE_EXPORT_TYPE: ${{ inputs.store_export_type }}
         run: |
+          set -euo pipefail
+          #
           missing_types=""
           [ -z "$STORE_EXPORT_TYPE" ] && missing_types="$missing_types store_export_type"
           [ "$STORE_EXPORT_TYPE" == "choose_one" ] && missing_types="$missing_types store_export_type"
@@ -153,6 +162,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           echo "---"
           date -u; echo "---"
           df -h; echo "---"
@@ -162,6 +173,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           echo "############### Get OS and Hardware info step ###############"
           echo "=== ОС и ядро ==="
           cat /etc/os-release
@@ -203,6 +216,8 @@ jobs:
       - name: Deps
         timeout-minutes: 2
         run: |
+          set -euo pipefail
+          #
           if ! command -v 7z >/dev/null 2>&1; then
             sudo apt-get update
             sudo apt-get install -y p7zip-full
@@ -234,6 +249,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           cd ..
           if aws s3 cp "s3://$R2_BUCKET/cache.zip" cache.zip --endpoint-url $R2_ENDPOINT --quiet; then
             echo "Cache found, extracting..."
@@ -249,6 +266,8 @@ jobs:
       - name: 🔍 Check deps
         timeout-minutes: 1
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           check_secure_storage_dependency_versions
@@ -263,6 +282,8 @@ jobs:
           PROJECT_SETTINGS_FILE: ${{ env.PROJECT_SETTINGS_FILE }}
           STORE: ${{ matrix.store }}
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           extract_build_versions
@@ -279,6 +300,8 @@ jobs:
           STORE_EXPORT_TYPE: ${{ inputs.store_export_type }}
           USE_CACHED_LIBRARY: ${{ inputs.use_cached_library }}
         run: |
+          set -euo pipefail
+          #
           echo "=== Env vars: ==="
           echo "VERSION:                $VERSION"
           echo "ANDROID_VERSION_CODE:   $ANDROID_VERSION_CODE"
@@ -323,6 +346,8 @@ jobs:
       #      'Assets/Settings/Build Profiles/Android_Release_AAB.asset'
       #      ) }}
       #  run: |
+      #    set -euo pipefail
+      #    #
       #    echo "Looking for cache: $CACHE_KEY"
       #    if aws s3 cp "s3://$R2_BUCKET/$CACHE_KEY" Library.tar.zst --endpoint-url $R2_ENDPOINT --quiet; then
       #      echo "Cache found, extracting..."
@@ -340,6 +365,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           check_folder "~/.gradle"
@@ -358,6 +385,8 @@ jobs:
       #  timeout-minutes: 1
       #  if: always()
       #  run: |
+      #    set -euo pipefail
+      #    #
       #    source .github/scripts/helpers.sh
       #    #
       #    check_folder "~/.gradle"
@@ -390,6 +419,8 @@ jobs:
       - name: Check hash codes
         timeout-minutes: 1
         run: |
+          set -euo pipefail
+          #
           echo "=== Cache-key: ==="
           echo "Full cache-key:                   ${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectSettings.asset', 'ProjectSettings/ProjectVersion.txt', 'Assets/Settings/Build Profiles/Android_Release_APK.asset', 'Assets/Settings/Build Profiles/Android_Release_AAB.asset') }}"
           echo "Packages/:"
@@ -413,6 +444,8 @@ jobs:
           PROJECT_SETTINGS_FILE: ${{ env.PROJECT_SETTINGS_FILE }}
           STORE: ${{ matrix.store }}
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           apply_project_settings
@@ -426,8 +459,7 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
           SENTRY_INSTALL_DIR: ${{ runner.temp }}/sentry_cli
         run: |
-          # `set -x` покажет, на какой именно строке упал установщик.
-          set -euxo pipefail
+          set -euo pipefail
           #
           # Флаг - Назначение
           # -f - Завершает curl с ошибкой при HTTP 4xx/5xx - гарантирует, что при HTTP-ошибке упадёт сам curl, а не передаст текст ошибки в bash.
@@ -453,6 +485,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           echo "---"
           date -u; echo "---"
           df -h; echo "---"
@@ -496,6 +530,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           echo "# 👀 java version"                                                          >> $GITHUB_STEP_SUMMARY
           echo                                                                              >> $GITHUB_STEP_SUMMARY
           if [ -f "${{ github.workspace }}/java-summary.md" ]; then
@@ -509,6 +545,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           check_folder "~/.gradle"
@@ -519,6 +557,8 @@ jobs:
         continue-on-error: true
         if: always() && steps.buildStep.outcome != 'skipped'
         run: |
+          set -euo pipefail
+          #
           echo "---"
           date -u; echo "---"
           df -h; echo "---"
@@ -529,6 +569,8 @@ jobs:
         id: check_gradle_1
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           start_separator
@@ -546,6 +588,8 @@ jobs:
         id: check_gradle_2
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           start_separator
@@ -563,6 +607,8 @@ jobs:
         id: check_gradle_3
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           folder="$GRADLE_PROJECT"
@@ -598,6 +644,8 @@ jobs:
         id: check_gradle_4
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           list_files() {
@@ -635,6 +683,8 @@ jobs:
         id: check_gradle_5
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           find . -type f | grep -i "Editor.log" || true
           # примерно так:
           #     Gradle version: 9.3.1
@@ -645,6 +695,8 @@ jobs:
         id: check_gradle_6
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           find . -name gradle-wrapper.properties -exec cat {} \;
           # примерно так: distributionUrl=.../gradle-9.3.1...
 
@@ -653,6 +705,8 @@ jobs:
         id: check_gradle_7
         continue-on-error: true
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           start_separator
@@ -714,6 +768,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           if [ ! -d "build/Android" ]; then
             echo "❌ 'build/Android' folder not found, skipping '$EXPORT_MODE' save. Stop CI."
             exit 1
@@ -745,6 +801,8 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
           SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
         run: |
+          set -euo pipefail
+          #
           AAB_FILE=$(find build -name "*.aab" | head -n 1)
           if [ -n "$AAB_FILE" ]; then
             echo "All '*.aab' files found:"
@@ -776,6 +834,8 @@ jobs:
           SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
           SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
+          #
           AAB_FILE=$(find build -name "*.aab" | head -n 1)
           if [ -n "$AAB_FILE" ]; then
             echo "All '*.aab' files found:"
@@ -810,6 +870,8 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
           SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           upload_proguard_mapping "$GH_WORKSPACE" "*mapping.txt*"
@@ -825,6 +887,8 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
           SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           upload_native_debug_symbols
@@ -839,6 +903,8 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
           SENTRY_LOG_LEVEL_ARG: ${{ inputs.sentry_debug == true && '--log-level debug' || '' }}
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           verify_uploaded_debug_symbols
@@ -862,6 +928,8 @@ jobs:
       #      'Assets/Settings/Build Profiles/Android_Release_AAB.asset'
       #      ) }}
       #  run: |
+      #    set -euo pipefail
+      #    #
       #    if [ ! -d "Library" ]; then
       #      echo "❌ Library folder not found, skipping cache save. Stop CI."
       #      exit 1
@@ -887,6 +955,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$GRADLE_REPORTS_FOLDER_1"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
@@ -916,6 +986,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$GRADLE_REPORTS_FOLDER_2"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
@@ -945,6 +1017,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$TMP_R8_ANALYSIS_PATH"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
@@ -976,6 +1050,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$GH_WS_R8PATH/"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
@@ -1002,6 +1078,8 @@ jobs:
         id: revert_PROJECT_SETTINGS_FILE
         if: steps.buildStep.outcome == 'success'
         run: |
+          set -euo pipefail
+          #
           DEST="$PROJECT_SETTINGS_FILE"
           rm "$DEST"
           mv "$DEST.bak" "$DEST"
@@ -1011,6 +1089,8 @@ jobs:
         continue-on-error: true
         if: always()
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           echo "# 👀 Build Step Info"                                             >> $GITHUB_STEP_SUMMARY
@@ -1051,6 +1131,8 @@ jobs:
           LATEST_GRADLE_URL: 'https://services.gradle.org/distributions/gradle-${{ env.LATEST_GRADLE }}-bin.zip'
           PATH_TO_SAVE_ZIP: '${{ env.GRADLE_FOLDER_PATH }}.zip'
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           echo "Downloading '$LATEST_GRADLE_URL' to '$PATH_TO_SAVE_ZIP'..."
@@ -1090,6 +1172,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         if: always() && steps.setup_latest_Gradle.outcome == 'success'
         run: |
+          set -euo pipefail
+          #
           # Меняем владельца на runner
           sudo chown -R runner:runner "$GRADLE_PROJECT"
           #
@@ -1157,6 +1241,8 @@ jobs:
         id: fix_sdk_ndk_paths_for_R8
         if: always() && steps.patch_gradle_project_for_R8.outcome == 'success'
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           check_folder "$GRADLE_PROJECT/"
@@ -1230,6 +1316,8 @@ jobs:
         id: run_R8_configuration_analyzer
         if: always() && steps.fix_sdk_ndk_paths_for_R8.outcome == 'success'
         run: |
+          set -euo pipefail
+          #
           echo "=== GRADLE_OPTS ==="
           echo "$GRADLE_OPTS"
           echo "====================================================="
@@ -1249,6 +1337,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$GRADLE_REPORTS_FOLDER_2"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2."
@@ -1278,6 +1368,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$GRADLE_REPORTS_FOLDER_1"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
@@ -1309,6 +1401,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$GH_WS_R8PATH/"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
@@ -1334,6 +1428,8 @@ jobs:
         id: check_GH_WS_R8PATH
         if: always() && steps.run_R8_configuration_analyzer.outcome != 'skipped'
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           check_folder "$GH_WS_R8PATH"
 
@@ -1349,6 +1445,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           REPORTS_DIR="$TMP_R8_ANALYSIS_PATH"
           if [ ! -d "$REPORTS_DIR" ]; then
             echo "'$REPORTS_DIR' folder not found, skipping uploading it to R2. Exit this step."
@@ -1381,6 +1479,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           DIR="$GH_WORKSPACE"
           #
           if [ ! -d "$DIR" ]; then
@@ -1412,6 +1512,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
+          set -euo pipefail
+          #
           DIR="$GH_WORKSPACE"
           #
           if [ ! -d "$DIR" ]; then
@@ -1436,6 +1538,8 @@ jobs:
         timeout-minutes: 1
         if: always()
         run: |
+          set -euo pipefail
+          #
           echo "---"
           date -u; echo "---"
           df -h; echo "---"
@@ -1446,6 +1550,8 @@ jobs:
         continue-on-error: true
         if: always()
         run: |
+          set -euo pipefail
+          #
           source .github/scripts/helpers.sh
           #
           table_title "Post R8 Summary"
