@@ -424,8 +424,28 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_INSTALL_DIR: ${{ runner.temp }}/sentry_cli
         run: |
-          curl -sL https://sentry.io/get-cli/ | bash
+          # `set -x` покажет, на какой именно строке упал установщик.
+          set -euxo pipefail
+          #
+          # Флаг - Назначение
+          # -f - Завершает curl с ошибкой при HTTP 4xx/5xx - гарантирует, что при HTTP-ошибке упадёт сам curl, а не передаст текст ошибки в bash.
+          # -s - Отключает прогресс загрузки
+          # -S - Показывает ошибки, даже при -s
+          # -L - Следует HTTP-редиректам
+          #
+          # --no-modify-path - В CI нет необходимости изменять .bashrc и другие пользовательские настройки shell. Мы самостоятельно добавляем директорию установки в GITHUB_PATH, чтобы она была доступна и в следующих шагах GitHub Actions. `export PATH` дополнительно обеспечивает доступность команды в текущем шаге.
+          # --no-completions - не устанавливать автодополнение команд. В CI не нужен.
+          # --no-agent-skills - не устанавливать инструкции для AI coding assistants. В CI не нужен.
+          #
+          curl -fsSL https://cli.sentry.dev/install | bash -s -- --no-modify-path --no-completions --no-agent-skills
+          #
+          # SENTRY_INSTALL_DIR - Явно задаём директорию установки, чтобы не зависеть от того, какую директорию выберет установщик по умолчанию. В данном случае используем временную директорию GitHub Actions.
+          #
+          echo "$SENTRY_INSTALL_DIR" >> "$GITHUB_PATH"
+          export PATH="$SENTRY_INSTALL_DIR:$PATH"
+          #
           echo ""; echo "---"; echo ""
           echo "sentry cli version: $(sentry --version)"
 
