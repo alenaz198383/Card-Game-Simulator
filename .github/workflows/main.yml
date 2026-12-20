@@ -876,8 +876,8 @@ jobs:
           #
           source .github/scripts/helpers.sh
           #
-          upload_proguard_mapping "$GH_WORKSPACE" "*mapping.txt*"
-          upload_proguard_mapping "$GH_WORKSPACE" "*proguard.txt*"
+          upload_proguard_mapping "$GH_WORKSPACE" "*mapping*.txt*"
+          upload_proguard_mapping "$GH_WORKSPACE" "*proguard*.txt*"
 
       - name: 📈 Upload native debug symbols (fallback)
         timeout-minutes: 5
@@ -1501,7 +1501,7 @@ jobs:
           #
           time aws s3 cp "$archive_name" "s3://$R2_BUCKET/$ANDROID_VERSION_CODE/$archive_name" --endpoint-url $R2_ENDPOINT --quiet
 
-      - name: 🗜️ Find and upload proguard.txt for ads-mobile-sdk
+      - name: 🗜️ Find and upload proguard.txt
         continue-on-error: true
         timeout-minutes: 5
         id: find_and_upload_proguard_txt_for_ads_mobile_sdk
@@ -1525,13 +1525,13 @@ jobs:
           #
           source .github/scripts/helpers.sh
           #
-          echo "=== '*proguard.txt*' files in '$DIR' ==="
-          find $DIR -type f \( -iname "*proguard.txt*" \)
+          echo "=== '*mapping*.txt*' and '*proguard*.txt*' files in '$DIR' ==="
+          find $DIR -type f \( -iname "*mapping*.txt*" -o -iname "*proguard*.txt*" \)
           # .gradle/caches/9.5.1/transforms/fab4be94b19d7651db176131e5944978/transformed/jetified-ads-mobile-sdk-1.4.0/proguard.txt
           echo "================================="
           #
           archive_name="proguard_in_gh_ws.zip"
-          find $DIR -type f \( -iname "*proguard.txt*" \) | zip $archive_name -@
+          find $DIR -type f \( -iname "*mapping*.txt*" -o -iname "*proguard*.txt*" \) | zip $archive_name -@
           #
           time aws s3 cp "$archive_name" "s3://$R2_BUCKET/$ANDROID_VERSION_CODE/$archive_name" --endpoint-url $R2_ENDPOINT --quiet
 
