@@ -13,7 +13,8 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   TMP_R8_ANALYSIS_PATH: '/tmp/r8analysis'
   GH_WS_R8PATH: '${{ github.workspace }}/r8analysis'
-  GRADLE_OPTS: '-Dcom.android.tools.r8.dumpkeepradiushtmltodirectory=${{ github.workspace }}/r8analysis'
+  #GRADLE_USER_HOME: ${{ github.workspace }}/.gradle_cache
+  GRADLE_OPTS: '-Dcom.android.tools.r8.dumpkeepradiushtmltodirectory=${{ github.workspace }}/r8analysis -Dorg.gradle.daemon=false'
   LATEST_GRADLE: '9.5.1'
   GRADLE_FOLDER_PATH: '/tmp/gradle'
   GRADLE_BIN_FOLDER_PATH: '/tmp/gradle/bin'
@@ -480,6 +481,43 @@ jobs:
           #
           echo ""; echo "---"; echo ""
           echo "sentry cli version: $(sentry --version)"
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        run: |
+          set -euo pipefail
+          #
+          echo "=== GRADLE_USER_HOME env var ==="
+          echo "$GRADLE_USER_HOME"
+          echo ""
+          echo "=== GRADLE-related env vars ==="
+          env | grep -i gradle || true
+          echo ""
+          echo "=== HOME ==="
+          echo "$HOME"
+          ls -la ~
+          echo ""
+          echo "=== Search for .gradle directories ==="
+          find / -type d -name ".gradle" 2>/dev/null | head -20 || true
+          echo ""
+          echo "=== Search for gradle/caches directories ==="
+          find / -type d -path "*/gradle/caches" 2>/dev/null | head -20 || true
+          echo ""
+          echo "=== Inside Unity-generated Gradle project ==="
+          if [ -d "Library/Bee/Android/Prj/IL2CPP/Gradle" ]; then
+            find Library/Bee/Android/Prj/IL2CPP/Gradle -maxdepth 3 -type d \( -name ".gradle" -o -name "caches" \) 2>/dev/null || true
+          else
+            echo "Gradle project folder not found yet."
+          fi
+
+      - name: 🔍 Check Gradle user home
+        if: always()
+        run: |
+          set -euo pipefail
+          #
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" --version 2>&1 | grep -i "user home" || true
+          # или просто вывести все свойства JVM:
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" properties 2>&1 | grep -i gradle.user.home || true
 
       - name: Before build timestamp
         timeout-minutes: 1
