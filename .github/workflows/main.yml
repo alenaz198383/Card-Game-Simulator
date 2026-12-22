@@ -491,20 +491,55 @@ jobs:
           #
           echo "=== GRADLE_USER_HOME env var ==="
           echo "$GRADLE_USER_HOME"
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== GRADLE-related env vars ==="
           env | grep -i gradle || true
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== HOME ==="
           echo "$HOME"
           ls -la ~
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== Search for .gradle directories ==="
           find / -type d -name ".gradle" 2>/dev/null | head -20 || true
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== Search for gradle/caches directories ==="
           find / -type d -path "*/gradle/caches" 2>/dev/null | head -20 || true
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== Inside Unity-generated Gradle project ==="
           if [ -d "Library/Bee/Android/Prj/IL2CPP/Gradle" ]; then
             find Library/Bee/Android/Prj/IL2CPP/Gradle -maxdepth 3 -type d \( -name ".gradle" -o -name "caches" \) 2>/dev/null || true
@@ -519,8 +554,20 @@ jobs:
         run: |
           set -euo pipefail
           #
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" --version 2>&1 || true
+          echo "---"
           "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" --version 2>&1 | grep -i "user home" || true
-          # или просто вывести все свойства JVM:
+
+      - name: 🔍 Check Gradle user home
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
+          # вывести все свойства JVM:
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" properties 2>&1 || true
+          echo "---"
           "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" properties 2>&1 | grep -i gradle.user.home || true
 
       - name: Before build timestamp
@@ -615,20 +662,55 @@ jobs:
           #
           echo "=== GRADLE_USER_HOME env var ==="
           echo "$GRADLE_USER_HOME"
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== GRADLE-related env vars ==="
           env | grep -i gradle || true
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== HOME ==="
           echo "$HOME"
           ls -la ~
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== Search for .gradle directories ==="
           find / -type d -name ".gradle" 2>/dev/null | head -20 || true
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== Search for gradle/caches directories ==="
           find / -type d -path "*/gradle/caches" 2>/dev/null | head -20 || true
-          echo ""
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
           echo "=== Inside Unity-generated Gradle project ==="
           if [ -d "Library/Bee/Android/Prj/IL2CPP/Gradle" ]; then
             find Library/Bee/Android/Prj/IL2CPP/Gradle -maxdepth 3 -type d \( -name ".gradle" -o -name "caches" \) 2>/dev/null || true
@@ -643,8 +725,20 @@ jobs:
         run: |
           set -euo pipefail
           #
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" --version 2>&1 || true
+          echo "---"
           "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" --version 2>&1 | grep -i "user home" || true
-          # или просто вывести все свойства JVM:
+
+      - name: 🔍 Check Gradle user home
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
+          # вывести все свойства JVM:
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" properties 2>&1 || true
+          echo "---"
           "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" properties 2>&1 | grep -i gradle.user.home || true
 
       - name: 🔍 Check Gradle & AGP versions
