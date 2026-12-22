@@ -484,6 +484,8 @@ jobs:
 
       - name: 🔍 Find Gradle cache location
         if: always()
+        continue-on-error: true
+        timeout-minutes: 2
         run: |
           set -euo pipefail
           #
@@ -512,6 +514,8 @@ jobs:
 
       - name: 🔍 Check Gradle user home
         if: always()
+        continue-on-error: true
+        timeout-minutes: 2
         run: |
           set -euo pipefail
           #
@@ -601,6 +605,47 @@ jobs:
           date -u; echo "---"
           df -h; echo "---"
           free -h || true; echo "---"
+
+      - name: 🔍 Find Gradle cache location
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
+          echo "=== GRADLE_USER_HOME env var ==="
+          echo "$GRADLE_USER_HOME"
+          echo ""
+          echo "=== GRADLE-related env vars ==="
+          env | grep -i gradle || true
+          echo ""
+          echo "=== HOME ==="
+          echo "$HOME"
+          ls -la ~
+          echo ""
+          echo "=== Search for .gradle directories ==="
+          find / -type d -name ".gradle" 2>/dev/null | head -20 || true
+          echo ""
+          echo "=== Search for gradle/caches directories ==="
+          find / -type d -path "*/gradle/caches" 2>/dev/null | head -20 || true
+          echo ""
+          echo "=== Inside Unity-generated Gradle project ==="
+          if [ -d "Library/Bee/Android/Prj/IL2CPP/Gradle" ]; then
+            find Library/Bee/Android/Prj/IL2CPP/Gradle -maxdepth 3 -type d \( -name ".gradle" -o -name "caches" \) 2>/dev/null || true
+          else
+            echo "Gradle project folder not found yet."
+          fi
+
+      - name: 🔍 Check Gradle user home
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          #
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" --version 2>&1 | grep -i "user home" || true
+          # или просто вывести все свойства JVM:
+          "$GRADLE_BIN_PATH_in_UNITY_EDITOR_FOLDER" properties 2>&1 | grep -i gradle.user.home || true
 
       - name: 🔍 Check Gradle & AGP versions
         if: always() && steps.buildStep.outcome != 'skipped'
