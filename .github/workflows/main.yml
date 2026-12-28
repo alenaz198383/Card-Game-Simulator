@@ -320,7 +320,7 @@ jobs:
           echo "GRADLE_REPORTS_FOLDER_1: $GRADLE_REPORTS_FOLDER_1"
           echo "GRADLE_REPORTS_FOLDER_2: $GRADLE_REPORTS_FOLDER_2"
           echo "PROJECT_SETTINGS_FILE:  $PROJECT_SETTINGS_FILE"
-          echo ""
+          echo
           echo "=== Inputs: ==="
           echo "use_cached_library:           $USE_CACHED_LIBRARY"
           echo "restore_cache_from_R2:        $RESTORE_CACHE_FROM_R2"
@@ -374,7 +374,8 @@ jobs:
             'ProjectSettings/ProjectSettings.asset',
             'ProjectSettings/ProjectVersion.txt',
             'Assets/Settings/Build Profiles/Android_Release_APK.asset',
-            'Assets/Settings/Build Profiles/Android_Release_AAB.asset'
+            'Assets/Settings/Build Profiles/Android_Release_AAB.asset',
+            'Assets/Scripts/Editor/ProductionDiagnosticMenuStripper.cs'
             ) }}-${{ env.ANDROID_VERSION_CODE }}-${{ matrix.exportMode == 'apk' && 'apk' || 'aab' }}${{ inputs.use_cached_library == true && '-' || '-new-' }}main
           restore-keys: |
             Library-Android-${{ hashFiles(
@@ -383,7 +384,8 @@ jobs:
               'ProjectSettings/ProjectSettings.asset',
               'ProjectSettings/ProjectVersion.txt',
               'Assets/Settings/Build Profiles/Android_Release_APK.asset',
-              'Assets/Settings/Build Profiles/Android_Release_AAB.asset'
+              'Assets/Settings/Build Profiles/Android_Release_AAB.asset',
+              'Assets/Scripts/Editor/ProductionDiagnosticMenuStripper.cs'
               ) }}${{ inputs.use_cached_library == true && '-' || '-dontusecache' }}
 
       - name: Check hash codes
@@ -392,17 +394,19 @@ jobs:
           set -euo pipefail
           #
           echo "=== Cache-key: ==="
-          echo "Full cache-key:                   ${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectSettings.asset', 'ProjectSettings/ProjectVersion.txt', 'Assets/Settings/Build Profiles/Android_Release_APK.asset', 'Assets/Settings/Build Profiles/Android_Release_AAB.asset') }}"
+          echo "Full cache-key:                   ${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectSettings.asset', 'ProjectSettings/ProjectVersion.txt', 'Assets/Settings/Build Profiles/Android_Release_APK.asset', 'Assets/Settings/Build Profiles/Android_Release_AAB.asset', 'Assets/Scripts/Editor/ProductionDiagnosticMenuStripper.cs') }}"
           echo "Packages/:"
           echo "    /manifest.json:               ${{ hashFiles('Packages/manifest.json') }}"
           echo "    /packages-lock.json:          ${{ hashFiles('Packages/packages-lock.json') }}"
           echo "ProjectSettings/:"
           echo "    /ProjectSettings.asset:       ${{ hashFiles('ProjectSettings/ProjectSettings.asset') }}"
           echo "    /ProjectVersion.txt:          ${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}"
+          echo "Assets/Scripts/Editor/:"
+          echo "    /ProductionDiagnosticMenuStripper.cs: ${{ hashFiles('Assets/Scripts/Editor/ProductionDiagnosticMenuStripper.cs') }}"
           echo "Assets/Settings/Build Profiles/:"
           echo "    /Android_Release_AAB.asset:   ${{ hashFiles('Assets/Settings/Build Profiles/Android_Release_AAB.asset') }}"
           echo "    /Android_Release_APK.asset:   ${{ hashFiles('Assets/Settings/Build Profiles/Android_Release_APK.asset') }}"
-          echo ""
+          echo
           echo "=== Cache '${{ env.GRADLE_USER_HOME }}': ==="
           echo "Assets/Plugins/Android/:"
           echo "    /baseProjectTemplate.gradle:  ${{ hashFiles('Assets/Plugins/Android/baseProjectTemplate.gradle') }}"
@@ -448,7 +452,7 @@ jobs:
           echo "$SENTRY_INSTALL_DIR" >> "$GITHUB_PATH"
           export PATH="$SENTRY_INSTALL_DIR:$PATH"
           #
-          echo ""; echo "---"; echo ""
+          echo; echo "---"; echo
           echo "sentry cli version: $(sentry --version)"
 
       - name: 📦 Cache Gradle user home
@@ -957,12 +961,12 @@ jobs:
             # https://docs.sentry.io/product/releases/naming-releases/#semantic-versioning
             RELEASE_NAME="${APP_NAME}@${VERSION}+${ANDROID_VERSION_CODE}"
             #
-            echo ""; echo "----- Creating Sentry release ($RELEASE_NAME) executed... -----"
+            echo; echo "----- Creating Sentry release ($RELEASE_NAME) executed... -----"
             time sentry release create "$RELEASE_NAME" \
               --org "$SENTRY_ORG" \
               --project "$SENTRY_PROJECT" \
               --finalize $SENTRY_LOG_LEVEL_ARG
-            echo "----- Creating Sentry release ($RELEASE_NAME) completed -----"; echo ""
+            echo "----- Creating Sentry release ($RELEASE_NAME) completed -----"; echo
           else
             echo "❌ AAB file not found. Stop CI."
             exit 1
@@ -989,7 +993,7 @@ jobs:
             find build -name "*.aab"
             echo "Using: $AAB_FILE"
             #
-            echo ""; echo "----- Uploading AAB to Sentry executed... -----"
+            echo; echo "----- Uploading AAB to Sentry executed... -----"
             # https://docs.sentry.io/platforms/android/size-analysis/#uploading-with-the-sentry-cli
             time sentry build upload "$AAB_FILE" \
               --org "$SENTRY_ORG" \
@@ -999,7 +1003,7 @@ jobs:
               --head-repo-name "$HEAD_REPO_NAME" \
               --vcs-provider github \
               --force-git-metadata $SENTRY_LOG_LEVEL_ARG
-            echo "----- Uploading AAB to Sentry completed -----"; echo ""
+            echo "----- Uploading AAB to Sentry completed -----"; echo
           else
             echo "❌ AAB file not found. Stop CI."
             exit 1
@@ -1691,17 +1695,6 @@ jobs:
           date -u; echo "---"
           df -h; echo "---"
           free -h || true; echo "---"
-
-      - name: Check '~/.gradle/caches'
-        timeout-minutes: 1
-        if: always()
-        run: |
-          set -euo pipefail
-          #
-          source .github/scripts/helpers.sh
-          #
-          check_folder "~/.gradle"
-          check_folder "~/.gradle/caches"
 
       - name: 👀 Post R8 Summary
         timeout-minutes: 1
