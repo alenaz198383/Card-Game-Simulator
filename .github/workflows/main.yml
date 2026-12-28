@@ -499,7 +499,7 @@ jobs:
       - name: 🔍 Find Gradle cache location
         if: always()
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           #
@@ -509,7 +509,7 @@ jobs:
       - name: 🔍 Find Gradle cache location
         if: always()
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           #
@@ -659,7 +659,7 @@ jobs:
       - name: 🔍 Find Gradle cache location
         if: always()
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           #
@@ -669,7 +669,7 @@ jobs:
       - name: 🔍 Find Gradle cache location
         if: always()
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           #
